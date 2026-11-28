@@ -354,6 +354,28 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+
+        try
+        {
+            UpdateBiomes();
+        }
+        finally
+        {
+            _handledEntities.Clear();
+            _tiles.Clear();
+
+            foreach (var tiles in _activeChunks.Values)
+            {
+                _tilePool.Return(tiles);
+            }
+
+            _activeChunks.Clear();
+            _markerChunks.Clear();
+        }
+    }
+
+    private void UpdateBiomes()
+    {
         var biomes = AllEntityQuery<BiomeComponent>();
 
         while (biomes.MoveNext(out var biome))
@@ -422,16 +444,6 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
             // Unload old chunks
             UnloadChunks(biome, gridUid, grid, biome.Seed);
         }
-
-        _handledEntities.Clear();
-
-        foreach (var tiles in _activeChunks.Values)
-        {
-            _tilePool.Return(tiles);
-        }
-
-        _activeChunks.Clear();
-        _markerChunks.Clear();
     }
 
     private void AddChunksInRange(BiomeComponent biome, Vector2 worldPos)
@@ -470,7 +482,14 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         MapGridComponent grid,
         int seed)
     {
-        BuildMarkerChunks(component, gridUid, grid, seed);
+        try
+        {
+            BuildMarkerChunks(component, gridUid, grid, seed);
+        }
+        finally
+        {
+            component.ForcedMarkerLayers.Clear();
+        }
 
         var active = _activeChunks[component];
 
@@ -512,8 +531,11 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
 
             Parallel.ForEach(chunks, new ParallelOptions() { MaxDegreeOfParallelism = _parallel.ParallelProcessCount }, chunk =>
             {
-                if (loadedMarkers.TryGetValue(layer, out var mobChunks) && mobChunks.Contains(chunk))
-                    return;
+                lock (loadedMarkers)
+                {
+                    if (loadedMarkers.TryGetValue(layer, out var mobChunks) && mobChunks.Contains(chunk))
+                        return;
+                }
 
                 var forced = component.ForcedMarkerLayers.Contains(layer);
 
@@ -591,8 +613,6 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 }
             });
         }
-
-        component.ForcedMarkerLayers.Clear();
     }
 
     /// <summary>
@@ -614,116 +634,121 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
     {
         DebugTools.Assert(count > 0);
         var remainingTiles = _tilePool.Get();
-        var nodeEntities = new Dictionary<Vector2i, EntityUid?>();
-        var nodeMask = new Dictionary<Vector2i, string?>();
-
-        // Okay so originally we picked a random tile and BFS outwards
-        // the problem is if you somehow get a cooked frontier then it might drop entire veins
-        // hence we'll grab all valid tiles up front and use that as possible seeds.
-        // It's hella more expensive but stops issues.
-        for (var x = bounds.Left; x < bounds.Right; x++)
+        try
         {
-            for (var y = bounds.Bottom; y < bounds.Top; y++)
+            var nodeEntities = new Dictionary<Vector2i, EntityUid?>();
+            var nodeMask = new Dictionary<Vector2i, string?>();
+
+            // Okay so originally we picked a random tile and BFS outwards
+            // the problem is if you somehow get a cooked frontier then it might drop entire veins
+            // hence we'll grab all valid tiles up front and use that as possible seeds.
+            // It's hella more expensive but stops issues.
+            for (var x = bounds.Left; x < bounds.Right; x++)
             {
-                var node = new Vector2i(x, y);
-
-                // Empty tile, skip if relevant.
-                if (!emptyTiles && (!_mapSystem.TryGetTile(grid, node, out var tile) || tile.IsEmpty))
-                    continue;
-
-                // Check if it's a valid spawn, if so then use it.
-                var enumerator = _mapSystem.GetAnchoredEntitiesEnumerator(gridUid, grid, node);
-                enumerator.MoveNext(out var existing);
-
-                if (!forced && existing != null)
-                    continue;
-
-                // Check if mask matches // anything blocking.
-                TryGetEntity(node, biome, (gridUid, grid), out var proto);
-
-                // If there's an existing entity and it doesn't match the mask then skip.
-                if (layerProto.EntityMask.Count > 0 &&
-                    (proto == null ||
-                     !layerProto.EntityMask.ContainsKey(proto)))
+                for (var y = bounds.Bottom; y < bounds.Top; y++)
                 {
-                    continue;
-                }
+                    var node = new Vector2i(x, y);
 
-                // If it's just a flat spawn then just check for anything blocking.
-                if (proto != null && layerProto.Prototype != null)
-                {
-                    continue;
-                }
+                    // Empty tile, skip if relevant.
+                    if (!emptyTiles && (!_mapSystem.TryGetTile(grid, node, out var tile) || tile.IsEmpty))
+                        continue;
 
-                DebugTools.Assert(layerProto.EntityMask.Count == 0 || !string.IsNullOrEmpty(proto));
-                remainingTiles.Add(node);
-                nodeEntities.Add(node, existing);
-                nodeMask.Add(node, proto);
-            }
-        }
+                    // Check if it's a valid spawn, if so then use it.
+                    var enumerator = _mapSystem.GetAnchoredEntitiesEnumerator(gridUid, grid, node);
+                    enumerator.MoveNext(out var existing);
 
-        var frontier = new ValueList<Vector2i>(32);
-        // TODO: Need poisson but crashes whenever I use moony's due to inputs or smth idk
-        // Get the total amount of groups to spawn across the entire chunk.
-        // We treat a null entity mask as requiring nothing else on the tile
+                    if (!forced && existing != null)
+                        continue;
 
-        spawnSet = new Dictionary<Vector2i, string?>();
-        existingEnts = new HashSet<EntityUid>();
+                    // Check if mask matches // anything blocking.
+                    TryGetEntity(node, biome, (gridUid, grid), out var proto);
 
-        // Iterate the group counts and pathfind out each group.
-        for (var i = 0; i < count; i++)
-        {
-            var groupSize = rand.Next(layerProto.MinGroupSize, layerProto.MaxGroupSize + 1);
-
-            // While we have remaining tiles keep iterating
-            while (groupSize > 0 && remainingTiles.Count > 0)
-            {
-                var startNode = rand.PickAndTake(remainingTiles);
-                frontier.Clear();
-                frontier.Add(startNode);
-
-                // This essentially may lead to a vein being split in multiple areas but the count matters more than position.
-                while (frontier.Count > 0 && groupSize > 0)
-                {
-                    // Need to pick a random index so we don't just get straight lines of ores.
-                    var frontierIndex = rand.Next(frontier.Count);
-                    var node = frontier[frontierIndex];
-                    frontier.RemoveSwap(frontierIndex);
-                    remainingTiles.Remove(node);
-
-                    // Add neighbors if they're valid, worst case we add no more and pick another random seed tile.
-                    for (var x = -1; x <= 1; x++)
+                    // If there's an existing entity and it doesn't match the mask then skip.
+                    if (layerProto.EntityMask.Count > 0 &&
+                        (proto == null ||
+                         !layerProto.EntityMask.ContainsKey(proto)))
                     {
-                        for (var y = -1; y <= 1; y++)
+                        continue;
+                    }
+
+                    // If it's just a flat spawn then just check for anything blocking.
+                    if (proto != null && layerProto.Prototype != null)
+                    {
+                        continue;
+                    }
+
+                    DebugTools.Assert(layerProto.EntityMask.Count == 0 || !string.IsNullOrEmpty(proto));
+                    remainingTiles.Add(node);
+                    nodeEntities.Add(node, existing);
+                    nodeMask.Add(node, proto);
+                }
+            }
+
+            var frontier = new ValueList<Vector2i>(32);
+            // TODO: Need poisson but crashes whenever I use moony's due to inputs or smth idk
+            // Get the total amount of groups to spawn across the entire chunk.
+            // We treat a null entity mask as requiring nothing else on the tile
+
+            spawnSet = new Dictionary<Vector2i, string?>();
+            existingEnts = new HashSet<EntityUid>();
+
+            // Iterate the group counts and pathfind out each group.
+            for (var i = 0; i < count; i++)
+            {
+                var groupSize = rand.Next(layerProto.MinGroupSize, layerProto.MaxGroupSize + 1);
+
+                // While we have remaining tiles keep iterating
+                while (groupSize > 0 && remainingTiles.Count > 0)
+                {
+                    var startNode = rand.PickAndTake(remainingTiles);
+                    frontier.Clear();
+                    frontier.Add(startNode);
+
+                    // This essentially may lead to a vein being split in multiple areas but the count matters more than position.
+                    while (frontier.Count > 0 && groupSize > 0)
+                    {
+                        // Need to pick a random index so we don't just get straight lines of ores.
+                        var frontierIndex = rand.Next(frontier.Count);
+                        var node = frontier[frontierIndex];
+                        frontier.RemoveSwap(frontierIndex);
+                        remainingTiles.Remove(node);
+
+                        // Add neighbors if they're valid, worst case we add no more and pick another random seed tile.
+                        for (var x = -1; x <= 1; x++)
                         {
-                            var neighbor = new Vector2i(node.X + x, node.Y + y);
+                            for (var y = -1; y <= 1; y++)
+                            {
+                                var neighbor = new Vector2i(node.X + x, node.Y + y);
 
-                            if (frontier.Contains(neighbor) || !remainingTiles.Contains(neighbor))
-                                continue;
+                                if (frontier.Contains(neighbor) || !remainingTiles.Contains(neighbor))
+                                    continue;
 
-                            frontier.Add(neighbor);
+                                frontier.Add(neighbor);
+                            }
+                        }
+
+                        // Tile valid salad so add it.
+                        var mask = nodeMask[node];
+                        spawnSet.Add(node, mask);
+                        groupSize--;
+
+                        if (nodeEntities.TryGetValue(node, out var existing))
+                        {
+                            Del(existing);
                         }
                     }
+                }
 
-                    // Tile valid salad so add it.
-                    var mask = nodeMask[node];
-                    spawnSet.Add(node, mask);
-                    groupSize--;
-
-                    if (nodeEntities.TryGetValue(node, out var existing))
-                    {
-                        Del(existing);
-                    }
+                if (groupSize > 0)
+                {
+                    Log.Warning($"Found remaining group size for ore veins!");
                 }
             }
-
-            if (groupSize > 0)
-            {
-                Log.Warning($"Found remaining group size for ore veins!");
-            }
         }
-
-        _tilePool.Return(remainingTiles);
+        finally
+        {
+            _tilePool.Return(remainingTiles);
+        }
     }
 
     /// <summary>
