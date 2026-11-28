@@ -11,11 +11,6 @@
 
 # ERT
 - type: preloadedGrid
-  id: RetortShuttleAssault
-  path: /Maps/_Goobstation/Shuttles/retort_assault.yml
-  copies: 1
-
-- type: preloadedGrid
   id: RetortShuttleMedical
   path: /Maps/_Goobstation/Shuttles/retort_medical.yml
   copies: 1

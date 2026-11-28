@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Goobstation.Common._TideFolk.Mind;
 using Content.Server.Mind;
 using Content.Server.Roles;
 using Content.Server.Roles.Jobs;
@@ -67,8 +68,9 @@ public sealed class CharacterInfoSystem : EntitySystem
                 objectives[issuer].Add(info.Value);
             }
 
-            if (_jobs.MindTryGetJobName(mindId, out var jobName))
-                jobTitle = jobName;
+            if (_jobs.MindTryGetJob(mindId, out var job) &&
+                (job.ID != "Prisoner" || HasComp<PrisonerMindComponent>(mindId)))
+                jobTitle = job.LocalizedName;
 
             // Get briefing
             briefing = _roles.MindGetBriefing(mindId);

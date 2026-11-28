@@ -1060,6 +1060,8 @@ namespace Content.Server.GameTicking
         /// </summary>
         /// <remarks>If you spawn a player by yourself from this event, don't forget to call <see cref="GameTicker.PlayerJoinGame"/> on them.</remarks>
         public List<ICommonSession> PlayerPool { get; }
+        // Rules can reserve a station job before antag selection and use the normal spawn pipeline.
+        public readonly List<(ICommonSession Player, EntityUid Station, string Job)> ReservedJobs = new();
         public IReadOnlyDictionary<NetUserId, HumanoidCharacterProfile> Profiles { get; }
         public bool Forced { get; }
 

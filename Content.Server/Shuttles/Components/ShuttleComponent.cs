@@ -25,6 +25,12 @@ namespace Content.Server.Shuttles.Components
         [ViewVariables]
         public bool Enabled = true;
 
+        /// <summary>
+        /// Raises the server's FTL mass limit for this grid. Zero uses the server limit.
+        /// </summary>
+        [DataField("ftlMassLimit")]
+        public float FTLMassLimit;
+
         [ViewVariables]
         public Vector2[] CenterOfThrust = new Vector2[4];
 

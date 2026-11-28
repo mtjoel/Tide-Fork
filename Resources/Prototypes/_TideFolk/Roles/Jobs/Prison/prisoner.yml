@@ -1,0 +1,46 @@
+- type: department
+  id: Prison
+  name: department-Prison
+  description: department-Prison-description
+  color: "#E89750"
+  weight: -11
+  roles:
+  - Prisoner
+
+- type: job
+  id: Prisoner
+  name: job-name-prisoner
+  description: job-description-prisoner
+  supervisors: job-supervisors-warden
+  playTimeTracker: JobPrisoner
+  startingGear: PrisonerGear
+  canBeAntag: false
+  icon: JobIconPrisoner
+  access:
+  - GenpopEnter
+
+- type: playTimeTracker
+  id: JobPrisoner
+
+- type: startingGear
+  id: PrisonerGear
+  equipment:
+    id: RoundstartPrisonerIDCard
+    shoes: ClothingShoesColorWhite
+
+# Locker-issued cards receive their sentence timer from the locker.
+- type: entity
+  parent: PrisonerIDCard
+  id: RoundstartPrisonerIDCard
+  suffix: Roundstart
+  components:
+  - type: ExpireIdCard
+    permanent: true
+
+- type: chameleonOutfit
+  id: PrisonerChameleonOutfit
+  job: Prisoner
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitPrisoner
+    shoes: ClothingShoesColorWhite
+    id: RoundstartPrisonerIDCard

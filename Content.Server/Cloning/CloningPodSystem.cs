@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Goobstation.Common.Cloning; // Goobstation
+using Content.Goobstation.Common._TideFolk.Cloning;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Chat.Systems;
 using Content.Server.Cloning.Components;
@@ -247,6 +248,8 @@ public sealed class CloningPodSystem : EntitySystem
         cloneMindReturn.Parent = uid;
         cloneMindReturn.Original = bodyToClone; // Goobstation
         _containerSystem.Insert(mob.Value, clonePod.BodyContainer);
+        var created = new MedicalCloneCreatedEvent(bodyToClone, mob.Value, mindEnt.Owner);
+        RaiseLocalEvent(ref created);
         //ClonesWaitingForMind.Add(mind, mob.Value); // Goobstation: use mindId
         _euiManager.OpenEui(new AcceptCloningEui(mindEnt, mind, this), client);
 

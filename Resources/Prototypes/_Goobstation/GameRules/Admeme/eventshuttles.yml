@@ -18,7 +18,7 @@
     duration: null
     maxOccurrences: 1
   - type: LoadMapRule
-    preloadedGrid: ConsulShuttle
+    gridPath: /Maps/_TideFolk/Shuttles/fury.yml
 
 # CBURN
 
@@ -48,7 +48,7 @@
     duration: 1
     maxOccurrences: 1
   - type: LoadMapRule
-    preloadedGrid: RetortShuttleAssault
+    preloadedGrid: ValkyrieShuttleSecurity
 
 - type: entity
   parent: BaseUnknownShuttleRule

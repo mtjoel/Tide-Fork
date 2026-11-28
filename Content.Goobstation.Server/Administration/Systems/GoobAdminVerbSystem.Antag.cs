@@ -12,6 +12,7 @@ using System.Diagnostics.CodeAnalysis;
 using Content.Goobstation.Common.Blob;
 using Content.Goobstation.Server.Changeling.GameTicking.Rules;
 using Content.Goobstation.Server.Devil.GameTicking.Rules;
+using Content.Goobstation.Server._TideFolk.Prison;
 using Content.Goobstation.Server.Shadowling.Rules;
 using Content.Server.Administration.Managers;
 using Content.Server.Antag;
@@ -29,11 +30,29 @@ public sealed partial class GoobAdminVerbSystem
 {
     [Dependency] private readonly AntagSelectionSystem _antag = default!;
     [Dependency] private readonly IAdminManager _admin = default!;
+    [Dependency] private readonly PrisonerRuleSystem _prisoners = default!;
 
     private void AddAntagVerbs(GetVerbsEvent<Verb> args)
     {
         if (!AntagVerbAllowed(args, out var targetPlayer))
             return;
+
+        if (_prisoners.CanMakePrisoner(args.Target))
+        {
+            args.Verbs.Add(new Verb
+            {
+                Text = Loc.GetString("admin-verb-text-make-prisoner"),
+                Category = VerbCategory.Antag,
+                Icon = new SpriteSpecifier.Rsi(new("/Textures/Interface/Misc/job_icons.rsi"), "Prisoner"),
+                Act = () =>
+                {
+                    if (targetPlayer.AttachedEntity == args.Target && AntagVerbAllowed(args, out _))
+                        _prisoners.TryMakePrisoner(args.Target);
+                },
+                Impact = LogImpact.High,
+                Message = Loc.GetString("admin-verb-make-prisoner"),
+            });
+        }
 
         // Changelings
         Verb ling = new()

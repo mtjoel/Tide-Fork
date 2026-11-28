@@ -72,6 +72,7 @@ using Content.Shared.DeviceNetwork;
 using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.Popups;
 using Content.Shared.Shuttles.BUIStates;
+using Content.Shared.Shuttles.Components;
 using Content.Shared.Shuttles.Events;
 using Content.Shared.Shuttles.Systems;
 using Content.Shared.UserInterface;
@@ -107,7 +108,7 @@ public sealed partial class EmergencyShuttleSystem
     public float ConsoleAccumulator = float.MinValue;
 
     /// <summary>
-    /// How long after the transit is over to end the round.
+    /// Grace period for the fallback timer when evac does not complete its return jump.
     /// </summary>
     private readonly TimeSpan _bufferTime = TimeSpan.FromSeconds(5);
 
@@ -132,6 +133,7 @@ public sealed partial class EmergencyShuttleSystem
     public float AuthorizeTime;
 
     private CancellationTokenSource? _roundEndCancelToken;
+    private readonly Dictionary<EntityUid, EntityUid> _returningShuttles = new();
 
     private static readonly ProtoId<AccessLevelPrototype> EmergencyRepealAllAccess = "EmergencyShuttleRepealAll";
     private static readonly Color DangerColor = Color.Red;
@@ -235,7 +237,8 @@ public sealed partial class EmergencyShuttleSystem
 
             while (dataQuery.MoveNext(out var stationUid, out var comp))
             {
-                if (!TryComp<ShuttleComponent>(comp.EmergencyShuttle, out var shuttle) ||
+                if (comp.EmergencyShuttle is not {} shuttleUid ||
+                    !TryComp<ShuttleComponent>(shuttleUid, out var shuttle) || HasComp<FTLComponent>(shuttleUid) ||
                     !TryComp<StationCentcommComponent>(stationUid, out var centcomm))
                 {
                     continue;
@@ -243,18 +246,19 @@ public sealed partial class EmergencyShuttleSystem
 
                 if (!Deleted(centcomm.Entity))
                 {
-                    _shuttle.FTLToDock(comp.EmergencyShuttle.Value, shuttle,
+                    _shuttle.FTLToDock(shuttleUid, shuttle,
                         centcomm.Entity.Value, ConsoleAccumulator, TransitTime);
-                    continue;
                 }
-
-                if (!Deleted(centcomm.MapEntity))
+                else if (!Deleted(centcomm.MapEntity))
                 {
                     // TODO: Need to get non-overlapping positions.
-                    _shuttle.FTLToCoordinates(comp.EmergencyShuttle.Value, shuttle,
+                    _shuttle.FTLToCoordinates(shuttleUid, shuttle,
                         new EntityCoordinates(centcomm.MapEntity.Value,
                             _random.NextVector2(1000f)), ConsoleAccumulator, TransitTime);
                 }
+
+                if (centcomm.MapEntity is {} destination && HasComp<FTLComponent>(shuttleUid))
+                    _returningShuttles[shuttleUid] = destination;
             }
 
             var podQuery = AllEntityQuery<EscapePodComponent>();
@@ -291,7 +295,8 @@ public sealed partial class EmergencyShuttleSystem
             ShuttlesLeft = true;
             _chatSystem.DispatchGlobalAnnouncement(Loc.GetString("emergency-shuttle-left", ("transitTime", $"{TransitTime:0}")));
 
-            Timer.Spawn((int)(TransitTime * 1000) + _bufferTime.Milliseconds, () => _roundEnd.EndRound(), _roundEndCancelToken?.Token ?? default);
+            if (_roundEndCancelToken is {} token)
+                Timer.Spawn(TimeSpan.FromSeconds(TransitTime) + _bufferTime, FinishEmergencyRound, token.Token);
         }
 
         // All the others.
@@ -516,5 +521,11 @@ public sealed partial class EmergencyShuttleSystem
         _roundEndCancelToken?.Cancel();
         _roundEndCancelToken = null;
         return true;
+    }
+
+    private void FinishEmergencyRound()
+    {
+        if (DelayEmergencyRoundEnd())
+            _roundEnd.EndRound();
     }
 }

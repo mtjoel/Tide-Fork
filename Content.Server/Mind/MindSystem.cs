@@ -210,6 +210,8 @@ public sealed class MindSystem : SharedMindSystem
         var comp = EnsureComp<VisitingMindComponent>(entity);
         comp.MindId = mindId;
 
+        RaiseLocalEvent(mindId, new MindCurrentEntityChangedEvent());
+
         // Do this AFTER the entity changes above as this will fire off a player-detached event
         // which will run ghosting twice.
         if (_players.TryGetSessionById(mind.UserId, out var session))
@@ -229,6 +231,7 @@ public sealed class MindSystem : SharedMindSystem
             return;
 
         RemoveVisitingEntity(mindId, mind);
+        RaiseLocalEvent(mindId, new MindCurrentEntityChangedEvent());
 
         if (mind.UserId == null || !_players.TryGetSessionById(mind.UserId.Value, out var session))
             return;
@@ -352,6 +355,8 @@ public sealed class MindSystem : SharedMindSystem
             RaiseLocalEvent(mindId, new MindGotAddedEvent(mindEnt, containerEnt));
             Dirty(entity.Value, component);
         }
+
+        RaiseLocalEvent(mindId, new MindCurrentEntityChangedEvent());
     }
 
     /// <summary>
@@ -471,5 +476,7 @@ public sealed class MindSystem : SharedMindSystem
         oldVComp.MindId = null; // otherwise itll forcefully unvisit you.
         mindComp.VisitingEntity = newVisiting;
         mindComp.OwnedEntity = newReturn ?? mindComp.OwnedEntity;
+        if (newVComp.MindId is {} mindId)
+            RaiseLocalEvent(mindId, new MindCurrentEntityChangedEvent());
     }
 }

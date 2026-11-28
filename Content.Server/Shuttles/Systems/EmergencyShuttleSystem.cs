@@ -170,6 +170,7 @@ public sealed partial class EmergencyShuttleSystem : EntitySystem
     {
         _roundEndCancelToken?.Cancel();
         _roundEndCancelToken = null;
+        _returningShuttles.Clear();
     }
 
     private void OnCentcommShutdown(EntityUid uid, StationCentcommComponent component, ComponentShutdown args)
@@ -288,7 +289,7 @@ public sealed partial class EmergencyShuttleSystem : EntitySystem
     }
 
     /// <summary>
-    ///     When the escape shuttle finishes FTL (docks at centcomm), have the timers display the round end countdown
+    ///     Update shuttle timers and end the round once the last returning evac shuttle reaches CentComm.
     /// </summary>
     private void OnEmergencyFTLComplete(EntityUid uid, EmergencyShuttleComponent component, ref FTLCompletedEvent args)
     {
@@ -318,6 +319,17 @@ public sealed partial class EmergencyShuttleSystem : EntitySystem
 
             _deviceNetworkSystem.QueuePacket(shuttle, null, payload, net.TransmitFrequency);
         }
+
+        if (!_returningShuttles.Remove(shuttle, out var destination) || Transform(shuttle).MapUid != destination)
+            return;
+
+        foreach (var returning in _returningShuttles.Keys)
+        {
+            if (!TerminatingOrDeleted(returning) && HasComp<FTLComponent>(returning))
+                return;
+        }
+
+        FinishEmergencyRound();
     }
 
     /// <summary>
@@ -721,6 +733,21 @@ public sealed partial class EmergencyShuttleSystem : EntitySystem
             return true;
 
         return false;
+    }
+
+    /// <summary>
+    /// Returns whether the target is on Central Command or aboard evac at its Central Command destination.
+    /// </summary>
+    public bool IsTargetAtCentcomm(EntityUid target, EntityUid station)
+    {
+        if (!TryComp<StationCentcommComponent>(station, out var centcomm))
+            return false;
+
+        var xform = Transform(target);
+        if (centcomm.Entity is {} grid && xform.GridUid == grid)
+            return true;
+
+        return centcomm.MapEntity is {} map && xform.MapUid == map && IsTargetEscaping(target);
     }
 
     private bool IsOnGrid(TransformComponent xform, EntityUid shuttle, MapGridComponent? grid = null, TransformComponent? shuttleXform = null)

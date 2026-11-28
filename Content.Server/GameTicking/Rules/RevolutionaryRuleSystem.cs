@@ -395,6 +395,9 @@ public sealed class RevolutionaryRuleSystem : GameRuleSystem<RevolutionaryRuleCo
     // goob edit - no shuttle call until internal affairs are figured out
     private void OnTryCallEvac(ref CommunicationConsoleCallShuttleAttemptEvent ev)
     {
+        if (!GameTicker.IsGameRuleActive<RevolutionaryRuleComponent>())
+            return;
+
         var revs = EntityQuery<RevolutionaryComponent, MobStateComponent>();
         var revenemies = EntityQuery<RevolutionEnemyComponent, MobStateComponent>();
         var minds = EntityQuery<MindContainerComponent>();
@@ -424,7 +427,7 @@ public sealed class RevolutionaryRuleSystem : GameRuleSystem<RevolutionaryRuleCo
     /// <param name="countCuffed">Bool for if you don't want to count cuffed entities.</param>
     /// <param name="countRevolutionaries">Bool for if you want to count revolutionaries.</param>
     /// <returns></returns>
-    private bool IsGroupDetainedOrDead(List<EntityUid> list, bool checkOffStation, bool countCuffed, bool countRevolutionaries)
+    public bool IsGroupDetainedOrDead(List<EntityUid> list, bool checkOffStation, bool countCuffed, bool countRevolutionaries)
     {
         var gone = 0;
 

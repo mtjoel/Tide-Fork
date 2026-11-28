@@ -66,6 +66,7 @@ using Content.Shared._EinsteinEngines.Language.Components;
 using Content.Shared._EinsteinEngines.Language.Events;
 using Content.Shared._EinsteinEngines.Language.Systems; // Goobstation
 using Content.Goobstation.Common.Mind;
+using Content.Goobstation.Common._TideFolk.Mind;
 using Content.Shared._EinsteinEngines.Silicon.Components; // Goobstation
 using Content.Shared.Administration.Logs;
 using Content.Shared.Database;
@@ -751,6 +752,9 @@ public abstract partial class SharedMindSystem : EntitySystem
             // the player needs to have a mind and not be the excluded one +
             // the player has to be alive
             if (!TryGetMind(uid, out var mind, out var mindComp) || mind == exclude || !_mobState.IsAlive(uid, mobState))
+                continue;
+
+            if (HasComp<PrisonerMindComponent>(mind))
                 continue;
 
             // Goobstation - selection blocker event

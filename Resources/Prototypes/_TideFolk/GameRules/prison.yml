@@ -1,0 +1,87 @@
+- type: gamePreset
+  id: Prison
+  alias: [ prison ]
+  name: prison-title
+  description: prison-description
+  showInVote: false
+  supportedMaps: PrisonMapPool
+  rules:
+  - PrisonerRule
+  - BasicStationEventScheduler
+  - MeteorSwarmScheduler
+  - SpaceTrafficControlEventScheduler
+  - BasicRoundstartVariation
+
+- type: gameMapPool
+  id: PrisonMapPool
+  maps:
+  - Chisel
+
+- type: entity
+  parent: BaseGameRule
+  id: PrisonerRule
+  components:
+  - type: PrisonerRule
+
+- type: entity
+  parent: BaseGameRule
+  id: RevProgression
+  components:
+  - type: RevProgressionRule
+
+- type: entity
+  parent: BaseGameRule
+  id: SpawnPrisonSecurityERT
+  components:
+  - type: RuleGrids
+  - type: LoadMapRule
+    gridPath: /Maps/_TideFolk/Shuttles/valkyrie.yml
+
+- type: entity
+  parent: BaseGameRule
+  id: GiftsSyndicateSurplus
+  components:
+  - type: GiftsSyndicateSurplusRule
+    crate: CrateSyndicateSuperSurplusBundle
+    count: 2
+
+- type: entity
+  parent: BaseMindRole
+  id: MindRolePrisoner
+  name: Prisoner
+  components:
+  - type: MindRole
+    roleType: FreeAgent
+
+- type: entity
+  parent: BaseObjective
+  id: PrisonerEscapeObjective
+  name: Escape alive to Central Command
+  description: Survive until the round ends on Central Command or aboard an evacuation shuttle that has reached Central Command.
+  components:
+  - type: Objective
+    difficulty: 1
+    serverCurrency: 0
+    issuer: objective-issuer-prisoners
+    icon:
+      sprite: Structures/Furniture/chairs.rsi
+      state: shuttle
+  - type: PrisonerEscapeCondition
+  - type: Tag
+    tags: [ ParadoxCloneObjectiveBlacklist ]
+
+- type: entity
+  parent: BaseObjective
+  id: PrisonerTakeoverObjective
+  name: Take over the station
+  components:
+  - type: Objective
+    difficulty: 1
+    serverCurrency: 0
+    issuer: objective-issuer-prisoners
+    icon:
+      sprite: Objects/Weapons/Guns/Pistols/viper.rsi
+      state: icon
+  - type: PrisonerTakeoverCondition
+  - type: Tag
+    tags: [ ParadoxCloneObjectiveBlacklist ]

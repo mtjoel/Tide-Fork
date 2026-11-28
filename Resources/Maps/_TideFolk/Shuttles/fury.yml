@@ -102,6 +102,7 @@ entities:
     - type: OccluderTree
     - type: SpreaderGrid
     - type: Shuttle
+      ftlMassLimit: 500
       dampingModifiers:
         Cruise: 0.0075
         Dampen: 0.25

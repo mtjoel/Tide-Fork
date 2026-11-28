@@ -190,7 +190,9 @@ namespace Content.Server.RoundEnd
                 }
             }
 
-            RequestRoundEnd(duration, requester, checkCooldown, text, name);
+            var ev = new RoundEndShuttleCountdownEvent(duration);
+            RaiseLocalEvent(ref ev);
+            RequestRoundEnd(ev.Duration, requester, checkCooldown, text, name);
         }
 
         public void RequestRoundEnd(TimeSpan countdownTime, EntityUid? requester = null, bool checkCooldown = true, string text = "round-end-system-shuttle-called-announcement", string name = "round-end-system-shuttle-sender-announcement")
@@ -417,6 +419,12 @@ namespace Content.Server.RoundEnd
             }
         }
     }
+
+    /// <summary>
+    /// Allows game rules to adjust the usual evacuation ETA before a new countdown starts.
+    /// </summary>
+    [ByRefEvent]
+    public record struct RoundEndShuttleCountdownEvent(TimeSpan Duration);
 
     public sealed class RoundEndSystemChangedEvent : EntityEventArgs
     {

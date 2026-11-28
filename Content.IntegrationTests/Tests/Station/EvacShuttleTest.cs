@@ -139,7 +139,7 @@ public sealed class EvacShuttleTest
         await pair.RunSeconds(shuttleSys.DefaultTravelTime);
         Assert.That(shuttleXform.MapUid, Is.EqualTo(centcommMap));
 
-        // Round should be ending now
+        // The summary should be ready on the tick the shuttle reaches Central Command.
         Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.PostRound));
 
         server.CfgMan.SetCVar(CCVars.EmergencyShuttleDockTime, dockTime);

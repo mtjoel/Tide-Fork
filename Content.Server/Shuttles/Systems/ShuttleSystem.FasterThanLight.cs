@@ -312,11 +312,13 @@ public sealed partial class ShuttleSystem
             return false;
         }
 
-        if (TryComp<PhysicsComponent>(shuttleUid, out var shuttlePhysics))
+        if (FTLMassLimit > 0 && TryComp<PhysicsComponent>(shuttleUid, out var shuttlePhysics))
         {
+            var massLimit = TryComp<ShuttleComponent>(shuttleUid, out var shuttle)
+                ? Math.Max(FTLMassLimit, shuttle.FTLMassLimit)
+                : FTLMassLimit;
 
-            // Too large to FTL
-            if (FTLMassLimit > 0 &&  shuttlePhysics.Mass > FTLMassLimit)
+            if (shuttlePhysics.Mass > massLimit)
             {
                 reason = Loc.GetString("shuttle-console-mass");
                 return false;

@@ -1,0 +1,11 @@
+department-Prison = Prison
+department-Prison-description = Life of unfairness.
+JobPrisoner = { job-name-prisoner }
+job-description-prisoner = Serve your unfair life sentece under COs and Wardens supervision, kiss their asses or be a super naughty boy.
+job-supervisors-warden = the Warden
+loadout-group-prisoner-uniform = Prison uniform
+loadout-group-prisoner-breathing-tank = Breathing tank
+loadout-group-prisoner-head = Headwear
+loadout-group-prisoner-gloves = Gloves
+loadout-group-prisoner-belt = Waist bag
+loadout-group-prisoner-award = Award

@@ -1,0 +1,4 @@
+- type: preloadedGrid
+  id: ValkyrieShuttleSecurity
+  path: /Maps/_TideFolk/Shuttles/valkyrie.yml
+  copies: 1

@@ -39,6 +39,7 @@ using Content.Shared.CCVar;
 using JetBrains.Annotations;
 using Content.Shared.GameTicking;
 using Robust.Shared.Audio;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server.Cargo.Systems;
@@ -157,6 +158,14 @@ public sealed partial class CargoSystem
         }
 
         return outList;
+    }
+
+    public List<EntityCoordinates> GetFreeDeliveryPalletCoordinates(EntityUid gridUid, int count)
+    {
+        return GetFreeCargoPallets(gridUid, GetCargoPallets(gridUid, BuySellType.Buy))
+            .Take(count)
+            .Select(pallet => new EntityCoordinates(gridUid, pallet.Transform.LocalPosition))
+            .ToList();
     }
 
     #endregion

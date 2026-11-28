@@ -138,3 +138,6 @@ public sealed class MindGotAddedEvent : MindEvent
     {
     }
 }
+
+/// <summary>Raised on a mind after its current entity changes through a transfer or visit.</summary>
+public sealed class MindCurrentEntityChangedEvent : EntityEventArgs;

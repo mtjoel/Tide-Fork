@@ -150,7 +150,13 @@ namespace Content.Server.GameTicking
             bool force)
         {
             // Allow game rules to spawn players by themselves if needed. (For example, nuke ops or wizard)
-            RaiseLocalEvent(new RulePlayerSpawningEvent(readyPlayers, profiles, force));
+            var spawning = new RulePlayerSpawningEvent(readyPlayers, profiles, force);
+            RaiseLocalEvent(spawning);
+            foreach (var (player, station, job) in spawning.ReservedJobs)
+            {
+                var profile = profiles[player.UserId].WithSpawnPriorityPreference(SpawnPriorityPreference.None);
+                SpawnPlayer(player, profile, station, job, lateJoin: false);
+            }
 
             var playerNetIds = readyPlayers.Select(o => o.UserId).ToHashSet();
 

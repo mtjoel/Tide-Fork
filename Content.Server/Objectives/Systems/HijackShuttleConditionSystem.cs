@@ -6,6 +6,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Goobstation.Common._TideFolk.Mind;
 using Content.Server.Objectives.Components;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
@@ -89,7 +90,7 @@ public sealed class HijackShuttleConditionSystem : EntitySystem
                 continue;
 
             var isAntagonist = _role.MindIsAntagonist(crewMindId); // Goobstation
-            if (isAntagonist) // Allow antagonist
+            if (isAntagonist || HasComp<PrisonerMindComponent>(crewMindId))
                 continue;
 
             var isPersonIncapacitated = _mobState.IsIncapacitated(player.AttachedEntity.Value);

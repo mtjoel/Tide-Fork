@@ -1,0 +1,197 @@
+- type: roleLoadout
+  id: JobPrisoner
+  groups:
+  - PrisonerUniform
+  - PrisonerHead
+  - PrisonerGlasses
+  - PrisonerGloves
+  - PrisonerBelt
+  - PrisonerAward
+  - GroupTankHarness
+  - PrisonerBreathingTank
+  - GroupSpeciesBreathTool
+
+- type: loadoutGroup
+  id: PrisonerUniform
+  name: loadout-group-prisoner-uniform
+  loadouts:
+  - PrisonerJumpsuit
+  - PrisonerJumpskirt
+  - PrisonerEnvirosuit
+
+- type: loadout
+  id: PrisonerJumpsuit
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitPrisoner
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species: [ Plasmaman ]
+    inverted: true
+
+- type: loadout
+  id: PrisonerJumpskirt
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtPrisoner
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species: [ Plasmaman ]
+    inverted: true
+
+- type: loadout
+  id: PrisonerEnvirosuit
+  dummyEntity: ClothingUniformEnvirosuitPrisoner
+  equipment:
+    jumpsuit: ClothingUniformEnvirosuitPrisoner
+    head: ClothingHeadEnvirohelmPrisoner
+    gloves: ClothingHandsGlovesEnviroglovesColorDarkGrey
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: PlasmaBreather
+
+- type: loadoutGroup
+  id: PrisonerBreathingTank
+  name: loadout-group-prisoner-breathing-tank
+  hidden: true
+  loadouts:
+  - LoadoutSpeciesVoxNitrogen
+  - LoadoutSpeciesPlasma
+  - PrisonerWaterVaporTank
+
+- type: loadout
+  id: PrisonerWaterVaporTank
+  dummyEntity: DoubleEmergencyWaterVaporTankFilled
+  equipment:
+    pocket1: DoubleEmergencyWaterVaporTankFilled
+    mask: ClothingMaskBreath
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: WaterBreather
+
+- type: loadoutGroup
+  id: PrisonerHead
+  name: loadout-group-prisoner-head
+  minLimit: 0
+  loadouts:
+  - PrisonerBeret
+  - PrisonerFlatcap
+  - PrisonerBlackBandana
+  - PrisonerRedBandana
+  - PrisonerOrangeCap
+
+- type: loadoutGroup
+  id: PrisonerGlasses
+  name: loadout-group-glasses
+  minLimit: 0
+  loadouts:
+  - Glasses
+  - CheapSunglasses
+
+- type: loadoutGroup
+  id: PrisonerGloves
+  name: loadout-group-prisoner-gloves
+  minLimit: 0
+  loadouts:
+  - PrisonerBlackGloves
+  - PrisonerWhiteGloves
+  - PrisonerOrangeGloves
+
+- type: loadoutGroup
+  id: PrisonerBelt
+  name: loadout-group-prisoner-belt
+  minLimit: 0
+  loadouts:
+  - PrisonerWaistbag
+
+- type: loadoutGroup
+  id: PrisonerAward
+  name: loadout-group-prisoner-award
+  minLimit: 0
+  loadouts:
+  - PrisonerGullibilityAward
+
+- type: loadoutEffectGroup
+  id: PrisonerStandardClothing
+  effects:
+  - !type:SpeciesLoadoutEffect
+    species: [ Plasmaman ]
+    inverted: true
+
+- type: loadout
+  id: PrisonerBeret
+  equipment:
+    head: ClothingHeadHatBeret
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: PrisonerStandardClothing
+
+- type: loadout
+  id: PrisonerFlatcap
+  equipment:
+    head: ClothingHeadHatGreyFlatcap
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: PrisonerStandardClothing
+
+- type: loadout
+  id: PrisonerBlackBandana
+  equipment:
+    head: ClothingHeadBandBlack
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: PrisonerStandardClothing
+
+- type: loadout
+  id: PrisonerRedBandana
+  equipment:
+    head: ClothingHeadBandRed
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: PrisonerStandardClothing
+
+- type: loadout
+  id: PrisonerOrangeCap
+  equipment:
+    head: ClothingHeadHatOrangesoft
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: PrisonerStandardClothing
+
+- type: loadout
+  id: PrisonerBlackGloves
+  equipment:
+    gloves: ClothingHandsGlovesColorBlack
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: PrisonerStandardClothing
+
+- type: loadout
+  id: PrisonerWhiteGloves
+  equipment:
+    gloves: ClothingHandsGlovesColorWhite
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: PrisonerStandardClothing
+
+- type: loadout
+  id: PrisonerOrangeGloves
+  equipment:
+    gloves: ClothingHandsGlovesColorOrange
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: PrisonerStandardClothing
+
+- type: loadout
+  id: PrisonerWaistbag
+  equipment:
+    belt: ClothingBeltStorageWaistbag
+
+- type: loadout
+  id: PrisonerGullibilityAward
+  equipment:
+    neck: ClothingNeckFellForItAward
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement:
+      !type:RoleTimeRequirement
+      role: JobPrisoner
+      time: 360000 # 100 hours
