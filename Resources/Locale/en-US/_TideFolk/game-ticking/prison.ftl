@@ -10,5 +10,5 @@ prisoner-round-end-escaped-with-account = [color={$characterColor}]{$character}[
 prison-progression-ert-announcement = The Station has sent us a Distress signal [color=red]C-221[/color]: "Automated Monitoring could not find any active Mindshield Tracking Signatures". Prisoner Rebellion extremely likely, RIC is Dispatching a Security ERT Unit to respond to the distress call.
 prison-progression-gifts-sender = The Syndicate
 prison-progression-gifts-announcement = Looks like you're in trouble, we left you a small gift on your Automated Trade Station. We hope this helps.
-admin-verb-text-make-prisoner = Make prisoner.
+admin-verb-text-make-prisoner = Make Prisoner
 admin-verb-make-prisoner = Give the target the Prisoner role and objectives.

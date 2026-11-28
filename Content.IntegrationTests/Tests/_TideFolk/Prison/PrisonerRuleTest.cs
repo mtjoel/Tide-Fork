@@ -57,6 +57,7 @@ using Content.Shared.Verbs;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
@@ -82,6 +83,8 @@ public sealed class PrisonerRuleTest
         var minds = server.System<SharedMindSystem>();
         var adminManager = server.ResolveDependency<IAdminManager>();
         var verbs = server.System<VerbSystem>();
+        var loc = server.ResolveDependency<ILocalizationManager>();
+        Assert.That(loc.TryGetString("admin-verb-text-make-prisoner", out var verbText), Is.True);
         var map = await pair.CreateTestMap();
         var admin = pair.Player!;
         server.CfgMan.SetCVar(CCVars.GameMap, "JobTestMap");
@@ -114,7 +117,7 @@ public sealed class PrisonerRuleTest
             if (hadFun)
                 adminManager.DeAdmin(admin);
             Assert.That(verbs.GetLocalVerbs(target, target, typeof(Verb), force: true)
-                .Any(verb => verb.Text == "Make Prisoner"), Is.False);
+                .Any(verb => verb.Text == verbText), Is.False);
             Assert.That(ticker.IsGameRuleActive<PrisonerRuleComponent>(), Is.False);
 
             if (hadFun)
@@ -127,7 +130,7 @@ public sealed class PrisonerRuleTest
         await server.WaitAssertion(() =>
         {
             var makePrisoner = verbs.GetLocalVerbs(target, target, typeof(Verb), force: true)
-                .Single(verb => verb.Text == "Make Prisoner");
+                .Single(verb => verb.Text == verbText);
             Assert.That(makePrisoner.Category, Is.EqualTo(VerbCategory.Antag));
             makePrisoner.Act!();
             makePrisoner.Act!();
@@ -145,7 +148,7 @@ public sealed class PrisonerRuleTest
             Assert.That(server.System<SharedJobSystem>().MindTryGetJobId(mindId, out var job), Is.True);
             Assert.That(job?.Id, Is.EqualTo("Passenger"));
             Assert.That(verbs.GetLocalVerbs(target, target, typeof(Verb), force: true)
-                .Any(verb => verb.Text == "Make Prisoner"), Is.False);
+                .Any(verb => verb.Text == verbText), Is.False);
         });
 
         await server.WaitPost(() => ticker.RestartRound());
