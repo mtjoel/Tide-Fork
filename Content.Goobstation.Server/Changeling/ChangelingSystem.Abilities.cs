@@ -38,6 +38,7 @@ using Content.Goobstation.Common.Changeling;
 using Content.Goobstation.Common.Temperature.Components;
 using Content.Goobstation.Maths.FixedPoint;
 using Content.Goobstation.Server.Changeling.Objectives.Components;
+using Content.Goobstation.Shared.Changeling;
 using Content.Goobstation.Shared.Changeling.Actions;
 using Content.Goobstation.Shared.Changeling.Components;
 using Content.Goobstation.Shared.SpecialPassives.BoostedImmunity.Components;
@@ -63,6 +64,8 @@ using Content.Shared.Humanoid;
 using Content.Shared.Hands.Components;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
+using Content.Shared.NPC.Systems;
+using Content.Shared.Zombies;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Popups;
 using Content.Shared.Rejuvenate;
@@ -84,6 +87,7 @@ namespace Content.Goobstation.Server.Changeling;
 public sealed partial class ChangelingSystem
 {
     #region Dependencies
+    [Dependency] private readonly NpcFactionSystem _changelingFactions = default!;
     [Dependency] private readonly StatusEffectsSystem _statusEffects = default!;
     [Dependency] private readonly WeldableSystem _weldable = default!; //for biodegrade unweld
     #endregion
@@ -112,6 +116,7 @@ public sealed partial class ChangelingSystem
         SubscribeLocalEvent<ChangelingIdentityComponent, StingTransformEvent>(OnStingTransform);
         SubscribeLocalEvent<ChangelingIdentityComponent, StingFakeArmbladeEvent>(OnStingFakeArmblade);
         SubscribeLocalEvent<ChangelingIdentityComponent, StingLayEggsEvent>(OnLayEgg);
+        SubscribeLocalEvent<ChangelingIdentityComponent, ChangelingCorpseTakeoverDoAfterEvent>(OnCorpseTakeoverComplete);
 
         SubscribeLocalEvent<ChangelingIdentityComponent, ActionAnatomicPanaceaEvent>(OnAnatomicPanacea);
         SubscribeLocalEvent<ChangelingIdentityComponent, ActionBiodegradeEvent>(OnBiodegrade);
@@ -650,58 +655,112 @@ public sealed partial class ChangelingSystem
 
         args.Handled = true;
     }
+    // Retain the existing action event and prototype IDs for stored actions.
     public void OnLayEgg(EntityUid uid, ChangelingIdentityComponent comp, ref StingLayEggsEvent args)
     {
-        if (args.Handled)
+        if (args.Handled || !comp.IsInLastResort || !HasComp<StoreComponent>(uid)
+            || !_mind.TryGetMind(uid, out _, out _) || !CanTakeOverCorpse(uid, args.Target))
             return;
 
-        var target = args.Target;
+        var doAfter = new DoAfterArgs(EntityManager, uid, TimeSpan.FromSeconds(10),
+            new ChangelingCorpseTakeoverDoAfterEvent(), uid, args.Target)
+        {
+            DistanceThreshold = 1.5f,
+            BreakOnMove = true,
+            BreakOnWeightlessMove = true,
+            BreakOnDamage = true,
+            MultiplyDelay = false,
+        };
+
+        args.Handled = _doAfter.TryStartDoAfter(doAfter);
+    }
+
+    private bool CanTakeOverCorpse(EntityUid slug, EntityUid target)
+    {
+        LocId failure;
+        if (TerminatingOrDeleted(target))
+            return false;
 
         if (!_mobState.IsDead(target))
-        {
-            _popup.PopupEntity(Loc.GetString("changeling-absorb-fail-incapacitated"), uid, uid);
-            return;
-        }
-        if (HasComp<AbsorbedComponent>(target))
-        {
-            _popup.PopupEntity(Loc.GetString("changeling-absorb-fail-absorbed"), uid, uid);
-            return;
-        }
-        if (!HasComp<AbsorbableComponent>(target))
-        {
-            _popup.PopupEntity(Loc.GetString("changeling-absorb-fail-unabsorbable"), uid, uid);
-            return;
-        }
-        if (CheckFireStatus(uid)) // checks if the target is on fire
-        {
-            _popup.PopupEntity(Loc.GetString("changeling-absorb-fail-onfire"), uid, uid);
-            return;
-        }
-        var mind = _mind.GetMind(uid);
-        if (mind == null)
-            return;
-        if (!TryComp<StoreComponent>(uid, out var storeComp))
-            return;
+            failure = "changeling-absorb-fail-incapacitated";
+        else if (HasComp<ActorComponent>(target))
+            failure = "changeling-takeover-occupied";
+        else if (HasComp<AbsorbedComponent>(target))
+            failure = "changeling-absorb-fail-absorbed";
+        else if (!HasComp<HumanoidAppearanceComponent>(target)
+                 || !HasComp<AbsorbableComponent>(target)
+                 || HasComp<ChangelingComponent>(target)
+                 || HasComp<ChangelingIdentityComponent>(target)
+                 || HasComp<ZombieComponent>(target))
+            failure = "changeling-absorb-fail-unabsorbable";
+        else if (CheckFireStatus(slug))
+            failure = "changeling-absorb-fail-onfire";
+        else
+            return true;
 
-        comp.IsInLastResort = false;
-        comp.IsInLesserForm = true;
+        _popup.PopupEntity(Loc.GetString(failure), slug, slug);
+        return false;
+    }
 
-        var eggComp = EnsureComp<ChangelingEggComponent>(target);
-        eggComp.lingComp = comp;
-        eggComp.lingMind = (EntityUid) mind;
-        eggComp.lingStore = _serialization.CreateCopy(storeComp, notNullableOverride: true);
-
-        EnsureComp<AbsorbedComponent>(target);
-        var dmg = new DamageSpecifier(_proto.Index(AbsorbedDamageGroup), 200);
-        _damage.TryChangeDamage(target, dmg, false, false, targetPart: TargetBodyPart.All); // Shitmed Change
-        _blood.ChangeBloodReagent(target, "FerrochromicAcid");
-        _blood.SpillAllSolutions(target);
-
-        PlayMeatySound(uid, comp);
-
-        Body.GibBody(uid);
+    private void OnCorpseTakeoverComplete(EntityUid uid, ChangelingIdentityComponent comp, ChangelingCorpseTakeoverDoAfterEvent args)
+    {
+        if (args.Handled || args.Cancelled || !comp.IsInLastResort || !_mobState.IsAlive(uid)
+            || args.Args.Target is not { } target || !CanTakeOverCorpse(uid, target)
+            || !_mind.TryGetMind(uid, out var mindId, out var mind)
+            || !TryComp<StoreComponent>(uid, out var store))
+            return;
 
         args.Handled = true;
+        _mind.TransferTo(mindId, target, mind: mind);
+        RaiseLocalEvent(target, new RejuvenateEvent(uncuff: false, resetActions: false));
+
+        var identity = _polymorph.CopyPolymorphComponent<ChangelingIdentityComponent>(uid, target)!;
+        identity.IsInLastResort = false;
+        identity.IsInLesserForm = false;
+        identity.AbsorbedDNA = comp.AbsorbedDNA;
+        identity.TotalEvolutionPoints = comp.TotalEvolutionPoints;
+        Dirty(target, identity);
+
+        EnsureComp<ChangelingComponent>(target);
+        _changelingFactions.RemoveFaction(target, _changelingRuleSystem.NanotrasenFactionId, false);
+        _changelingFactions.AddFaction(target, _changelingRuleSystem.ChangelingFactionId);
+
+        if (TryComp<ChangelingChemicalComponent>(uid, out var oldChemical)
+            && oldChemical.ResourceData is { } oldReserve
+            && TryComp<ChangelingChemicalComponent>(target, out var newChemical)
+            && newChemical.ResourceData is { } newReserve)
+        {
+            _resources.TrySetResourcesCapacity(target, newReserve, oldReserve.MaxAmount);
+            _resources.TryUpdateResourcesAmount(target, newReserve, oldReserve.CurrentAmount - newReserve.CurrentAmount);
+        }
+
+        var newStore = _polymorph.CopyPolymorphComponent<StoreComponent>(uid, target)!;
+        // Startup replaces the catalog. Keep purchase counts and links to mind-owned actions.
+        newStore.Listings = store.Listings;
+        foreach (var listing in newStore.Listings)
+        {
+            if (listing.PurchaseAmount <= 0 || !listing.RaiseProductEventOnUser)
+                continue;
+
+            switch (listing.ProductEvent)
+            {
+                case AwakenedInstinctPurchasedEvent purchase:
+                    OnAwakenedInstinctPurchased((target, identity), ref purchase);
+                    break;
+                case AugmentedEyesightPurchasedEvent purchase:
+                    OnAugmentedEyesightPurchased((target, identity), ref purchase);
+                    break;
+                case ChameleonSkinPurchasedEvent purchase:
+                    OnChameleonSkinPurchased((target, identity), ref purchase);
+                    break;
+                case VoidAdaptionPurchasedEvent purchase:
+                    OnVoidAdaptionPurchased((target, identity), ref purchase);
+                    break;
+            }
+        }
+
+        PlayMeatySound(target, identity);
+        QueueDel(uid);
     }
 
     #endregion

@@ -108,6 +108,7 @@ using Robust.Shared.Random;
 using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Timing;
 using System.Linq;
+using Content.Shared.Store.Components;
 using System.Numerics;
 using Content.Goobstation.Common.Grab;
 using Content.Server.Ensnaring;
@@ -640,6 +641,11 @@ public sealed partial class ChangelingSystem : SharedChangelingSystem
             return null;
 
         var newEnt = newUid.Value;
+
+        // The store's startup handler refreshes listings when polymorph copies the component.
+        if (comp != null && TryComp<StoreComponent>(uid, out var previousStore)
+            && TryComp<StoreComponent>(newEnt, out var currentStore))
+            currentStore.Listings = previousStore.Listings;
 
         if (data != null)
         {

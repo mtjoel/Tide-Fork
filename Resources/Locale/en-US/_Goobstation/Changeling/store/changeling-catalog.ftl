@@ -172,6 +172,7 @@ evolutionmenu-utility-fleshmend-desc =
 evolutionmenu-utility-lastresort-name = Last Resort
 evolutionmenu-utility-lastresort-desc =
     Abandon your current body and escape in the form of a headslug.
+    Take over a dead humanoid to regain your Changeling abilities.
     Costs 20 chemicals.
 
 evolutionmenu-utility-lesserform-name = Lesser Form

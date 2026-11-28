@@ -19,6 +19,7 @@ changeling-biomass-warn-death = Our cells begin to consume themselves. There is 
 
 changeling-absorb-start = {CAPITALIZE(THE($user))} starts absorbing {CAPITALIZE(THE($target))}'s DNA!
 changeling-absorb-fail-incapacitated = We can't absorb them until they're incapacitated.
+changeling-takeover-occupied = We can't take over this body while someone is still controlling it.
 changeling-absorb-fail-absorbed = They've already been absorbed.
 changeling-absorb-fail-unabsorbable = The target is not absorbable.
 changeling-absorb-end-self = The organism was absorbed. We are evolving.

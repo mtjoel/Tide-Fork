@@ -56,6 +56,8 @@ public sealed class ChangelingRuleSystem : GameRuleSystem<ChangelingRuleComponen
     {
         base.Initialize();
 
+        // Ling disabled cuz 2 reasons, Boring unfun antag that doesnt even work as intended, and geniunely horrible horseshit shitcode thats impossible to fix or work with.
+        // The admin-only rule can still assign the role for testing.
         SubscribeLocalEvent<ChangelingRuleComponent, AfterAntagEntitySelectedEvent>(OnSelectAntag);
         SubscribeLocalEvent<ChangelingRuleComponent, ObjectivesTextPrependEvent>(OnTextPrepend);
     }
