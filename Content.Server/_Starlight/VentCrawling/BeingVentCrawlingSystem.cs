@@ -66,7 +66,7 @@ public sealed class BeingVentCrawSystem : EntitySystem
         }
     }
 
-    private void OnInhaleLocation(EntityUid uid, BeingVentCrawlerComponent component, InhaleLocationEvent args)
+    private void OnInhaleLocation(EntityUid uid, BeingVentCrawlerComponent component, ref InhaleLocationEvent args)
     {
         if (!TryComp<VentCrawlerHolderComponent>(component.Holder, out var holder))
             return;
@@ -86,7 +86,7 @@ public sealed class BeingVentCrawSystem : EntitySystem
         }
     }
 
-    private void OnExhaleLocation(EntityUid uid, BeingVentCrawlerComponent component, ExhaleLocationEvent args)
+    private void OnExhaleLocation(EntityUid uid, BeingVentCrawlerComponent component, ref ExhaleLocationEvent args)
     {
         if (!TryComp<VentCrawlerHolderComponent>(component.Holder, out var holder))
             return;

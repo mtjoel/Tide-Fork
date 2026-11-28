@@ -9,7 +9,7 @@ using Robust.Shared.Containers;
 
 namespace Content.Shared.Containers;
 
-public sealed class ExitContainerOnMoveSystem : EntitySystem
+public sealed partial class ExitContainerOnMoveSystem : EntitySystem // Goob - partial
 {
     [Dependency] private readonly ClimbSystem _climb = default!;
     [Dependency] private readonly SharedContainerSystem _container = default!;
@@ -24,6 +24,9 @@ public sealed class ExitContainerOnMoveSystem : EntitySystem
     private void OnContainerRelay(Entity<ExitContainerOnMoveComponent> ent, ref ContainerRelayMovementEntityEvent args)
     {
         var (_, comp) = ent;
+        if (!CanExit(args.Entity)) // Goob
+            return;
+
         if (!TryComp<ContainerManagerComponent>(ent, out var containerManager))
             return;
 
