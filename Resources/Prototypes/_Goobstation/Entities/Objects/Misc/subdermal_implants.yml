@@ -245,16 +245,17 @@
   name: changeling implant
   description: This implant allows the user to shift their bodies like a changeling
   categories: [ HideSpawnMenu ]
-  components:
-  - type: ComponentsImplant
-    added:
-    - type: Changeling
-    - type: ChangelingIdentity
-    - type: Store
-    # this shit is broken still CBF to fix it but you need to make it find or add a ling rule, then MakeChangeling it
-    removed:
-    - type: Hunger
-    - type: Thirst
+  # Disabled pending the Changeling refactor: Headslug hatching loses the chemical HUD and passive abilities.
+  # components:
+  # - type: ComponentsImplant
+  #   added:
+  #   - type: Changeling
+  #   - type: ChangelingIdentity
+  #   - type: Store
+  #   # this shit is broken still CBF to fix it but you need to make it find or add a ling rule, then MakeChangeling it
+  #   removed:
+  #   - type: Hunger
+  #   - type: Thirst
 
 - type: entity
   parent: BaseSubdermalImplant

@@ -42,13 +42,12 @@
 
 # GameModes
 
+# Used by the Make Changeling admin verb while the role is disabled in rotation.
 - type: entity
   parent: BaseGameRule
-  id: Changeling
+  id: ChangelingAdmin
   components:
   - type: ChangelingRule
-  - type: GameRule
-    minPlayers: 15
   - type: AntagRandomObjectives
     sets:
     - groups: ChangelingObjectiveGroups
@@ -60,23 +59,48 @@
     - ChangelingAbsorbObjective
     - EscapeIdentityObjective
   - type: AntagSelection
-    selectionTime: IntraPlayerSpawn
     agentName: changeling-roundend-name
     definitions:
     - prefRoles: [ Changeling ]
-      max: 4
-      playerRatio: 12
-      chaosScore: 200
-      jobBlacklist: [ Chaplain, SalvageSpecialist ] # GOOBSTATION
-      blacklist:
-        components:
-        - CommandStaff
-      lateJoinAdditional: true
-      mindRoles:
-      - MindRoleChangeling
-  - type: Tag
-    tags:
-      - RoundstartAntag
+      min: 0
+      max: 0
+
+# Disabled pending the Changeling refactor: Headslug hatching loses the chemical HUD and passive abilities.
+# - type: entity
+#   parent: BaseGameRule
+#   id: Changeling
+#   components:
+#   - type: ChangelingRule
+#   - type: GameRule
+#     minPlayers: 15
+#   - type: AntagRandomObjectives
+#     sets:
+#     - groups: ChangelingObjectiveGroups
+#     maxDifficulty: 5
+#   - type: AntagObjectives
+#     objectives:
+#     - ChangelingSurviveObjective
+#     - ChangelingStealDNAObjective
+#     - ChangelingAbsorbObjective
+#     - EscapeIdentityObjective
+#   - type: AntagSelection
+#     selectionTime: IntraPlayerSpawn
+#     agentName: changeling-roundend-name
+#     definitions:
+#     - prefRoles: [ Changeling ]
+#       max: 4
+#       playerRatio: 12
+#       chaosScore: 200
+#       jobBlacklist: [ Chaplain, SalvageSpecialist ] # GOOBSTATION
+#       blacklist:
+#         components:
+#         - CommandStaff
+#       lateJoinAdditional: true
+#       mindRoles:
+#       - MindRoleChangeling
+#   - type: Tag
+#     tags:
+#       - RoundstartAntag
 
 - type: entity
   parent: BaseTraitorRule
@@ -134,29 +158,30 @@
     tags:
       - CalmAntag
 
-- type: entity
-  parent: Changeling
-  id: CalmLing # For Dual Antag Gamemodes
-  components:
-  - type: GameRule
-    minPlayers: 30
-  - type: AntagSelection
-    selectionTime: IntraPlayerSpawn
-    agentName: changeling-roundend-name
-    definitions:
-    - prefRoles: [ Changeling ]
-      max: 2
-      playerRatio: 15
-      jobBlacklist: [ SalvageSpecialist ]
-      blacklist:
-        components:
-        - CommandStaff
-      lateJoinAdditional: true
-      mindRoles:
-      - MindRoleTraitor
-  - type: Tag
-    tags:
-      - CalmAntag
+# Disabled pending the Changeling refactor: Headslug hatching loses the chemical HUD and passive abilities.
+# - type: entity
+#   parent: Changeling
+#   id: CalmLing # For Dual Antag Gamemodes
+#   components:
+#   - type: GameRule
+#     minPlayers: 30
+#   - type: AntagSelection
+#     selectionTime: IntraPlayerSpawn
+#     agentName: changeling-roundend-name
+#     definitions:
+#     - prefRoles: [ Changeling ]
+#       max: 2
+#       playerRatio: 15
+#       jobBlacklist: [ SalvageSpecialist ]
+#       blacklist:
+#         components:
+#         - CommandStaff
+#       lateJoinAdditional: true
+#       mindRoles:
+#       - MindRoleTraitor
+#   - type: Tag
+#     tags:
+#       - CalmAntag
 
 - type: entity
   parent: BaseNukeopsRule

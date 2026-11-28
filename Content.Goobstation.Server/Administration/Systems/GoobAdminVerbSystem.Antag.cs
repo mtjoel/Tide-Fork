@@ -11,6 +11,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Goobstation.Common.Blob;
 using Content.Goobstation.Server.Changeling.GameTicking.Rules;
+using Content.Goobstation.Shared.Changeling.Components;
 using Content.Goobstation.Server.Devil.GameTicking.Rules;
 using Content.Goobstation.Server._TideFolk.Prison;
 using Content.Goobstation.Server.Shadowling.Rules;
@@ -62,13 +63,13 @@ public sealed partial class GoobAdminVerbSystem
             Icon = new SpriteSpecifier.Rsi(new ResPath("/Textures/_Goobstation/Changeling/changeling_abilities.rsi"), "transform"),
             Act = () =>
             {
-                if (!HasComp<SiliconComponent>(args.Target))
-                    _antag.ForceMakeAntag<ChangelingRuleComponent>(targetPlayer, "Changeling");
+                if (!HasComp<SiliconComponent>(args.Target) && !HasComp<ChangelingComponent>(args.Target))
+                    _antag.ForceMakeAntag<ChangelingRuleComponent>(targetPlayer, "ChangelingAdmin");
             },
             Impact = LogImpact.High,
             Message = Loc.GetString("admin-verb-make-changeling"),
         };
-        if (!HasComp<SiliconComponent>(args.Target))
+        if (!HasComp<SiliconComponent>(args.Target) && !HasComp<ChangelingComponent>(args.Target))
             args.Verbs.Add(ling);
 
         // Blob

@@ -109,7 +109,7 @@
     - KesslerSyndromeScheduler
     - Wizard
     - RampingStationEventScheduler
-    - Changeling # Goobstation - changeling playtest
+    # - Changeling # Goobstation - changeling playtest
     - SpaceTrafficControlEventScheduler
     - BasicRoundstartVariation
 
@@ -141,7 +141,7 @@
     - SpaceTrafficControlEventScheduler
     - SpaceTrafficControlFriendlyEventScheduler
     - BasicRoundstartVariation
-    - Changeling # Goobstation - changeling playtest
+    # - Changeling # Goobstation - changeling playtest
     - Shadowling # Einstein Engines - Shadowlings
 
 - type: gamePreset
